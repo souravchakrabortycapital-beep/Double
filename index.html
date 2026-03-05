@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#0f0d09"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="SpeakWell"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>SpeakWell</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  :root{
+    --gold:#c8a96e;--gold-light:#e8c98e;--gold-dark:#a07840;
+    --bg:#0f0d09;--bg2:#141008;--bg3:#1a1208;--bg4:#2a1f0f;
+    --border:#2a2218;--text:#e8dcc8;--muted:#786040;--muted2:#a89070;
+    --green:#8aba70;--red:#c87070;
+  }
+  html,body{height:100%;overflow:hidden;background:var(--bg);}
+  body{font-family:'Crimson Text',Georgia,serif;color:var(--text);display:flex;flex-direction:column;}
+
+  /* SCROLLABLE AREA */
+  #app{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+  ::-webkit-scrollbar{width:3px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+  /* BOTTOM NAV */
+  #bottom-nav{
+    display:flex;background:var(--bg2);border-top:1px solid var(--border);
+    padding:8px 0 env(safe-area-inset-bottom);flex-shrink:0;
+  }
+  .nav-btn{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:8px 4px;border:none;background:transparent;color:var(--muted);
+    font-size:10px;font-family:'Crimson Text',serif;letter-spacing:1px;
+    text-transform:uppercase;cursor:pointer;transition:color 0.2s;
+  }
+  .nav-btn.active{color:var(--gold);}
+  .nav-icon{font-size:20px;}
+
+  /* SCREENS */
+  .screen{display:none;padding:20px 16px 24px;min-height:100%;}
+  .screen.active{display:block;}
+
+  /* TYPOGRAPHY */
+  h1{font-family:'Playfair Display',serif;font-size:28px;
+     background:linear-gradient(135deg,var(--gold-light),var(--gold),var(--gold-dark));
+     -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+     margin-bottom:4px;}
+  h2{font-family:'Playfair Display',serif;font-size:20px;color:var(--text);margin-bottom:12px;}
+  .label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+  .muted{color:var(--muted);font-size:14px;line-height:1.6;}
+
+  /* CARDS */
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;}
+  .card-gold{border-color:rgba(200,169,110,0.25);background:var(--bg4);}
+
+  /* BUTTONS */
+  .btn{
+    display:block;width:100%;padding:14px;border:none;border-radius:12px;
+    background:linear-gradient(135deg,var(--gold),var(--gold-dark));
+    color:var(--bg);font-size:16px;font-family:'Playfair Display',serif;
+    font-weight:700;cursor:pointer;letter-spacing:0.5px;margin-top:12px;
+    transition:opacity 0.2s,transform 0.1s;
+  }
+  .btn:active{transform:scale(0.98);opacity:0.85;}
+  .btn:disabled{opacity:0.4;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);
+    font-size:13px;padding:10px;margin-top:8px;}
+
+  /* INPUTS */
+  textarea,input[type=text]{
+    width:100%;background:var(--bg3);border:1px solid var(--border);
+    border-radius:10px;padding:14px;color:var(--text);font-size:15px;
+    font-family:'Crimson Text',serif;outline:none;line-height:1.6;
+    transition:border-color 0.2s;resize:none;
+  }
+  textarea:focus,input[type=text]:focus{border-color:rgba(200,169,110,0.4);}
+
+  /* WORD DISPLAY */
+  .big-word{
+    font-family:'Playfair Display',serif;font-size:48px;font-weight:700;
+    text-align:center;padding:24px 0 8px;
+    background:linear-gradient(135deg,var(--gold-light),var(--gold));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .word-type{text-align:center;color:var(--muted);font-style:italic;font-size:15px;margin-bottom:4px;}
+  .word-meaning{text-align:center;color:var(--muted2);font-size:15px;line-height:1.5;padding:0 12px 16px;}
+
+  /* SCORE BARS */
+  .score-row{margin-bottom:10px;}
+  .score-label{display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px;}
+  .score-label span:first-child{color:var(--muted2);}
+  .score-label span:last-child{color:var(--gold);font-weight:600;}
+  .score-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .score-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-light));
+    border-radius:2px;transition:width 1s ease;width:0%;}
+
+  /* TAGS */
+  .tag{display:inline-block;border-radius:6px;padding:3px 10px;font-size:13px;margin:3px 3px 3px 0;}
+  .tag-gold{background:rgba(200,169,110,0.12);border:1px solid rgba(200,169,110,0.25);color:var(--gold);}
+  .tag-muted{background:rgba(120,96,64,0.1);border:1px solid rgba(120,96,64,0.2);color:var(--muted2);}
+
+  /* FEEDBACK BOXES */
+  .feedback-good{background:#1a2010;border:1px solid rgba(138,186,112,0.2);
+    border-radius:10px;padding:12px;margin-bottom:12px;color:var(--green);font-size:14px;line-height:1.6;}
+  .feedback-tip{background:#1a1510;border:1px solid rgba(200,169,110,0.2);
+    border-radius:10px;padding:12px;margin-bottom:12px;color:var(--gold);font-size:14px;line-height:1.6;}
+  .feedback-fix{background:#1a1010;border:1px solid rgba(200,112,112,0.2);
+    border-radius:10px;padding:12px;margin-bottom:12px;color:var(--red);font-size:14px;line-height:1.6;}
+  .feedback-corrected{background:var(--bg3);border:1px solid rgba(200,169,110,0.15);
+    border-radius:10px;padding:14px;font-style:italic;color:var(--muted2);font-size:15px;line-height:1.7;}
+
+  /* LOADING */
+  .loading{display:flex;gap:5px;align-items:center;justify-content:center;padding:20px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);
+    animation:bounce 1.2s infinite;}
+  .dot:nth-child(2){animation-delay:0.2s;}
+  .dot:nth-child(3){animation-delay:0.4s;}
+  @keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+
+  /* MIC BUTTON */
+  .mic-btn{
+    width:64px;height:64px;border-radius:50%;
+    background:linear-gradient(135deg,var(--gold),var(--gold-dark));
+    border:none;font-size:28px;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;margin:12px auto;
+    box-shadow:0 4px 20px rgba(200,169,110,0.3);
+    transition:transform 0.1s,box-shadow 0.2s;
+  }
+  .mic-btn.recording{
+    background:linear-gradient(135deg,#c87070,#a05050);
+    animation:pulse 1s infinite;
+    box-shadow:0 4px 20px rgba(200,112,112,0.4);
+  }
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+  /* DIVIDER */
+  hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+
+  /* HOME STREAK */
+  .streak-num{font-family:'Playfair Display',serif;font-size:48px;color:var(--gold);text-align:center;}
+  .streak-label{text-align:center;color:var(--muted);font-size:13px;letter-spacing:2px;text-transform:uppercase;}
+
+  /* SUMMARY PASSAGE */
+  .passage-text{color:var(--muted2);font-size:15px;line-height:1.75;font-style:italic;}
+
+  /* NOTIF TOGGLE */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;}
+  .toggle{position:relative;width:48px;height:26px;}
+  .toggle input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:var(--border);border-radius:26px;cursor:pointer;transition:0.3s;}
+  .slider:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;
+    background:var(--muted);border-radius:50%;transition:0.3s;}
+  input:checked+.slider{background:var(--gold-dark);}
+  input:checked+.slider:before{transform:translateX(22px);background:var(--gold-light);}
+
+  .home-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+  .date-str{font-size:12px;color:var(--muted);letter-spacing:1px;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="screen-home">
+    <div class="home-header">
+      <div>
+        <h1>SpeakWell</h1>
+        <div class="date-str" id="today-date"></div>
+      </div>
+      <div style="text-align:right">
+        <div class="streak-num" id="streak-count">0</div>
+        <div class="streak-label">🔥 day streak</div>
+      </div>
+    </div>
+
+    <div class="card card-gold" style="text-align:center;cursor:pointer" onclick="goToTab('word')">
+      <div class="label">Today's Word</div>
+      <div class="big-word" id="home-word">—</div>
+      <div class="word-type" id="home-word-type"></div>
+      <div class="word-meaning" id="home-word-meaning">Tap Word tab to practice</div>
+    </div>
+
+    <div class="card" style="cursor:pointer" onclick="goToTab('summary')">
+      <div class="label">Today's Challenge</div>
+      <div style="font-size:15px;color:var(--muted2);margin-top:4px">📰 Summarise a news passage</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Your Progress</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">
+        <div style="text-align:center;padding:12px;background:var(--bg3);border-radius:10px">
+          <div style="font-family:'Playfair Display',serif;font-size:28px;color:var(--gold)" id="stat-words">0</div>
+          <div class="muted" style="font-size:12px">Words Practiced</div>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--bg3);border-radius:10px">
+          <div style="font-family:'Playfair Display',serif;font-size:28px;color:var(--gold)" id="stat-summaries">0</div>
+          <div class="muted" style="font-size:12px">Summaries Done</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Daily Reminder</div>
+      <div class="toggle-row">
+        <span style="font-size:15px;color:var(--muted2)">Push Notifications</span>
+        <label class="toggle"><input type="checkbox" id="notif-toggle" onchange="toggleNotifications(this)"><span class="slider"></span></label>
+      </div>
+      <div id="notif-status" class="muted" style="font-size:13px">Enable to get daily reminders</div>
+    </div>
+  </div>
+
+  <!-- WORD SCREEN -->
+  <div class="screen" id="screen-word">
+    <h2>Word of the Day</h2>
+    <div class="card card-gold" id="word-card">
+      <div class="big-word" id="word-display">Loading...</div>
+      <div class="word-type" id="word-pos"></div>
+      <div class="word-meaning" id="word-def"></div>
+      <div id="word-example" style="text-align:center;font-style:italic;color:var(--muted);font-size:14px;padding-bottom:8px"></div>
+    </div>
+
+    <button class="btn btn-ghost" onclick="newWord()">🔀 New Word</button>
+
+    <div style="margin-top:20px">
+      <div class="label">Write a sentence using this word</div>
+      <textarea id="word-sentence" rows="3" placeholder="Write your own sentence here..."></textarea>
+
+      <div style="display:flex;flex-direction:column;align-items:center;margin:8px 0">
+        <div class="muted" style="font-size:13px;margin-bottom:6px">Or speak your sentence</div>
+        <button class="mic-btn" id="mic-btn" onclick="toggleMic()">🎤</button>
+        <div id="mic-status" class="muted" style="font-size:13px;text-align:center"></div>
+      </div>
+
+      <button class="btn" onclick="analyzeWordSentence()" id="analyze-btn">Analyse My Sentence →</button>
+    </div>
+
+    <div id="word-result"></div>
+  </div>
+
+  <!-- SUMMARY SCREEN -->
+  <div class="screen" id="screen-summary">
+    <h2>Summarise It</h2>
+    <div class="muted" style="margin-bottom:16px">Read the passage below. Write the best summary you can in 2–3 sentences.</div>
+
+    <div class="card" id="passage-card">
+      <div class="label">Today's Passage</div>
+      <div class="passage-text" id="passage-text">Loading passage...</div>
+    </div>
+
+    <button class="btn btn-ghost" onclick="newPassage()">🔀 New Passage</button>
+
+    <div style="margin-top:16px">
+      <div class="label">Your Summary</div>
+      <textarea id="summary-input" rows="4" placeholder="Write your summary here in 2–3 sentences..."></textarea>
+      <button class="btn" onclick="analyzeSummary()" id="summary-btn">Get Feedback →</button>
+    </div>
+
+    <div id="summary-result"></div>
+  </div>
+
+  <!-- SETTINGS SCREEN -->
+  <div class="screen" id="screen-settings">
+    <h2>Settings</h2>
+    <div class="card">
+      <div class="label">Notifications</div>
+      <div class="toggle-row">
+        <span style="font-size:15px;color:var(--muted2)">Daily Reminder</span>
+        <label class="toggle"><input type="checkbox" id="notif-toggle2" onchange="toggleNotifications(this)"><span class="slider"></span></label>
+      </div>
+      <div style="margin-top:8px">
+        <div class="label">Reminder Time</div>
+        <input type="time" id="notif-time" value="09:00" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:15px;width:100%;outline:none;" onchange="saveNotifTime(this.value)"/>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Your Stats</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+        <div style="display:flex;justify-content:space-between;color:var(--muted2);font-size:15px">
+          <span>Words Practiced</span><span id="s-words" style="color:var(--gold)">0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;color:var(--muted2);font-size:15px">
+          <span>Summaries Done</span><span id="s-summaries" style="color:var(--gold)">0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;color:var(--muted2);font-size:15px">
+          <span>Day Streak</span><span id="s-streak" style="color:var(--gold)">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">API Key</div>
+      <div class="muted" style="margin-bottom:10px;font-size:13px">Enter your Groq API key for AI feedback (free at console.groq.com)</div>
+      <input type="text" id="api-key-input" placeholder="gsk_..." style="font-size:14px"/>
+      <button class="btn" onclick="saveApiKey()" style="margin-top:10px">Save Key</button>
+      <div id="api-status" class="muted" style="font-size:13px;margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">About</div>
+      <div class="muted" style="font-size:14px;line-height:1.7">
+        SpeakWell helps you build English vocabulary and summarisation skills through daily practice.<br><br>
+        <strong style="color:var(--muted2)">API Key:</strong> Get your FREE Groq key at console.groq.com<br><br>
+        <strong style="color:var(--muted2)">How to install:</strong> In Chrome, tap the menu (⋮) → "Add to Home screen"
+      </div>
+    </div>
+
+    <button class="btn btn-ghost" onclick="resetStats()" style="margin-top:8px">Reset All Stats</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav id="bottom-nav">
+  <button class="nav-btn active" onclick="goToTab('home')" id="nav-home">
+    <span class="nav-icon">🏠</span>Home
+  </button>
+  <button class="nav-btn" onclick="goToTab('word')" id="nav-word">
+    <span class="nav-icon">📖</span>Word
+  </button>
+  <button class="nav-btn" onclick="goToTab('summary')" id="nav-summary">
+    <span class="nav-icon">📰</span>Summarise
+  </button>
+  <button class="nav-btn" onclick="goToTab('settings')" id="nav-settings">
+    <span class="nav-icon">⚙️</span>Settings
+  </button>
+</nav>
+
+<script>
+// ── WORD LIST ──────────────────────────────────────────────────────────
+const WORDS = [
+  {word:"Eloquent",pos:"adjective",def:"Fluent and persuasive in speaking or writing.",ex:"She gave an eloquent speech that moved the entire audience."},
+  {word:"Meticulous",pos:"adjective",def:"Showing great attention to detail; very careful and precise.",ex:"He was meticulous in checking every figure before submitting the report."},
+  {word:"Resilient",pos:"adjective",def:"Able to recover quickly from difficulties; tough.",ex:"After the setback, her resilient nature helped her bounce back stronger."},
+  {word:"Pragmatic",pos:"adjective",def:"Dealing with things sensibly and realistically.",ex:"A pragmatic leader focuses on what works rather than what sounds good."},
+  {word:"Diligent",pos:"adjective",def:"Having or showing care and conscientiousness in one's work.",ex:"Diligent students consistently outperform those who rely on last-minute studying."},
+  {word:"Ambiguous",pos:"adjective",def:"Open to more than one interpretation; unclear.",ex:"His ambiguous answer left everyone wondering what he really meant."},
+  {word:"Concise",pos:"adjective",def:"Giving information clearly in a few words; brief but comprehensive.",ex:"A concise email is always more effective than a long, rambling one."},
+  {word:"Empathy",pos:"noun",def:"The ability to understand and share the feelings of another.",ex:"Good leaders show empathy toward their team members' struggles."},
+  {word:"Leverage",pos:"verb/noun",def:"Use something to maximum advantage.",ex:"She leveraged her network to find new business opportunities."},
+  {word:"Narrative",pos:"noun",def:"A spoken or written account of connected events; a story.",ex:"The brand built a powerful narrative around sustainability."},
+  {word:"Volatile",pos:"adjective",def:"Liable to change rapidly and unpredictably, especially for the worse.",ex:"Stock markets can be highly volatile during times of uncertainty."},
+  {word:"Consensus",pos:"noun",def:"General agreement among a group of people.",ex:"The team reached a consensus after a long but productive discussion."},
+  {word:"Innovative",pos:"adjective",def:"Introducing new ideas; original and creative in thinking.",ex:"The startup's innovative approach disrupted the traditional banking sector."},
+  {word:"Scrutinise",pos:"verb",def:"Examine or inspect closely and thoroughly.",ex:"Investors scrutinise financial statements before committing capital."},
+  {word:"Mitigate",pos:"verb",def:"Make less severe, serious, or painful.",ex:"Diversification helps mitigate investment risk."},
+  {word:"Culminate",pos:"verb",def:"Reach a climax or point of highest development.",ex:"Years of hard work culminated in his promotion to partner."},
+  {word:"Nuanced",pos:"adjective",def:"Characterised by subtle shades of meaning or expression.",ex:"Her nuanced understanding of the market gave her a competitive edge."},
+  {word:"Articulate",pos:"adjective/verb",def:"Having or showing the ability to speak fluently and coherently.",ex:"Being articulate in interviews significantly improves your chances of success."},
+  {word:"Catalyst",pos:"noun",def:"A person or thing that precipitates an event.",ex:"The new policy acted as a catalyst for rapid economic growth."},
+  {word:"Discrepancy",pos:"noun",def:"A lack of compatibility or similarity between two or more facts.",ex:"The auditor noticed a discrepancy between the two sets of accounts."},
+  {word:"Fortitude",pos:"noun",def:"Courage in pain or adversity.",ex:"It takes fortitude to keep going when everything seems to be going wrong."},
+  {word:"Tenacious",pos:"adjective",def:"Holding firmly to a purpose; persistent.",ex:"Her tenacious pursuit of excellence made her one of the best in her field."},
+  {word:"Integrity",pos:"noun",def:"The quality of being honest and having strong moral principles.",ex:"Integrity is the foundation of any lasting business relationship."},
+  {word:"Verbose",pos:"adjective",def:"Using more words than needed; long-winded.",ex:"His verbose explanation confused the audience instead of clarifying things."},
+  {word:"Profound",pos:"adjective",def:"Very great or intense; having deep insight.",ex:"Reading widely can lead to profound changes in how you think."},
+];
+
+// ── PASSAGES ────────────────────────────────────────────────────────────
+const PASSAGES = [
+  "Artificial intelligence is rapidly transforming industries across the globe. From healthcare diagnostics to financial modelling, AI systems are now performing tasks that once required years of human expertise. In medicine, algorithms can detect early signs of cancer in medical scans with accuracy rivalling experienced radiologists. In finance, machine learning models analyse thousands of variables to predict market movements. However, experts warn that the rise of AI also brings serious ethical concerns — including bias in decision-making, job displacement, and questions around accountability when AI systems make critical errors. Governments worldwide are scrambling to create regulatory frameworks that encourage innovation while protecting citizens from potential harms.",
+
+  "Climate change is no longer a distant threat — its effects are being felt right now across every continent. Rising sea levels are threatening coastal cities from Miami to Mumbai. Extreme weather events, including wildfires, floods, and heatwaves, are becoming more frequent and more severe. Scientists say the window to limit global warming to 1.5 degrees Celsius is rapidly closing. The transition to renewable energy sources like solar and wind power is accelerating, but many experts argue that current commitments from governments are far from sufficient. Individual action, while meaningful, cannot substitute for large-scale systemic change driven by policy and corporate accountability.",
+
+  "India's startup ecosystem has emerged as one of the most vibrant in the world. With over 100 unicorns — startups valued at more than one billion dollars — India now ranks third globally in terms of total unicorn count. The fintech sector has been particularly explosive, with companies like Razorpay, Zerodha, and PhonePe reshaping how hundreds of millions of people access financial services. The government's push for digital infrastructure, including the Unified Payments Interface and Aadhaar, created fertile ground for innovation. However, challenges remain: access to quality talent outside major cities is limited, and many startups struggle to maintain profitability after their initial growth phase.",
+
+  "The global economy is facing a period of significant uncertainty. Inflation, which surged to multi-decade highs following the COVID-19 pandemic and supply chain disruptions, has proven more stubborn than central banks initially anticipated. Interest rate hikes intended to cool inflation have slowed growth and raised fears of recession in major economies. Meanwhile, geopolitical tensions — including the ongoing conflict in Ukraine and rising US-China trade friction — continue to cloud the outlook. Emerging markets face the additional pressure of a strong US dollar making debt repayment more expensive. Economists are divided on whether a 'soft landing' — taming inflation without triggering a deep recession — is still achievable.",
+
+  "Sleep is one of the most underrated pillars of human health, yet millions of people worldwide are chronically sleep-deprived. Research consistently shows that adults need between seven and nine hours of quality sleep each night, yet the average person in many developed countries sleeps significantly less. The consequences are far-reaching: poor sleep is linked to increased risk of heart disease, obesity, type 2 diabetes, and mental health disorders including anxiety and depression. Cognitive performance suffers too — decision-making, memory consolidation, and creative thinking all decline sharply with insufficient sleep. Despite this evidence, many workplaces and cultures continue to glamourise overwork and treat sleep as a luxury rather than a biological necessity.",
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────
+let state = JSON.parse(localStorage.getItem('sw_state') || '{}');
+state.streak = state.streak || 0;
+state.wordsCount = state.wordsCount || 0;
+state.summariesCount = state.summariesCount || 0;
+state.lastDate = state.lastDate || '';
+state.notifTime = state.notifTime || '09:00';
+state.apiKey = state.apiKey || '';
+
+let currentWord = null;
+let currentPassage = null;
+let recognition = null;
+let isRecording = false;
+
+function saveState(){ localStorage.setItem('sw_state', JSON.stringify(state)); }
+
+// ── STREAK ────────────────────────────────────────────────────────────
+function checkStreak(){
+  const today = new Date().toDateString();
+  if(state.lastDate !== today){
+    const yesterday = new Date(Date.now()-86400000).toDateString();
+    if(state.lastDate === yesterday){ state.streak++; }
+    else if(state.lastDate !== today){ state.streak = 1; }
+    state.lastDate = today;
+    saveState();
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function goToTab(tab){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('active');
+  document.getElementById('app').scrollTop = 0;
+  if(tab==='settings') updateSettingsScreen();
+}
+
+// ── WORD LOGIC ─────────────────────────────────────────────────────────
+function getTodayWord(){
+  const dayIndex = Math.floor(Date.now()/86400000) % WORDS.length;
+  return WORDS[dayIndex];
+}
+
+function newWord(){
+  currentWord = WORDS[Math.floor(Math.random()*WORDS.length)];
+  renderWord();
+  document.getElementById('word-sentence').value='';
+  document.getElementById('word-result').innerHTML='';
+}
+
+function renderWord(){
+  if(!currentWord) return;
+  document.getElementById('word-display').textContent = currentWord.word;
+  document.getElementById('word-pos').textContent = currentWord.pos;
+  document.getElementById('word-def').textContent = currentWord.def;
+  document.getElementById('word-example').textContent = '"'+currentWord.ex+'"';
+  // home card
+  document.getElementById('home-word').textContent = currentWord.word;
+  document.getElementById('home-word-type').textContent = currentWord.pos;
+  document.getElementById('home-word-meaning').textContent = currentWord.def;
+}
+
+// ── MIC ─────────────────────────────────────────────────────────────
+function toggleMic(){
+  if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){
+    document.getElementById('mic-status').textContent = 'Speech not supported in this browser';
+    return;
+  }
+  if(isRecording){ stopMic(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.onresult = e => {
+    document.getElementById('word-sentence').value = e.results[0][0].transcript;
+    document.getElementById('mic-status').textContent = '✓ Captured!';
+    stopMic();
+  };
+  recognition.onerror = () => {
+    document.getElementById('mic-status').textContent = 'Could not capture. Try again.';
+    stopMic();
+  };
+  recognition.onend = () => stopMic();
+  recognition.start();
+  isRecording = true;
+  document.getElementById('mic-btn').classList.add('recording');
+  document.getElementById('mic-status').textContent = 'Listening... speak now';
+}
+function stopMic(){
+  isRecording = false;
+  if(recognition) recognition.stop();
+  document.getElementById('mic-btn').classList.remove('recording');
+}
+
+// ── AI CALL ──────────────────────────────────────────────────────────
+async function callClaude(systemPrompt, userContent){
+  const key = state.apiKey;
+  if(!key) return null;
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify({
+      model:'llama-3.3-70b-versatile',
+      max_tokens:1000,
+      messages:[
+        {role:'system',content:systemPrompt},
+        {role:'user',content:userContent}
+      ]
+    })
+  });
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || null;
+}
+
+// ── ANALYSE WORD SENTENCE ────────────────────────────────────────────
+async function analyzeWordSentence(){
+  const sentence = document.getElementById('word-sentence').value.trim();
+  if(!sentence){ alert('Please write a sentence first!'); return; }
+  const btn = document.getElementById('analyze-btn');
+  const resultDiv = document.getElementById('word-result');
+  btn.disabled = true; btn.textContent = 'Analysing...';
+  resultDiv.innerHTML = '<div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+
+  const system = `You are an English coach. The student used the word "${currentWord?.word}" in a sentence.
+Evaluate: grammar, word usage correctness, naturalness.
+Respond ONLY as JSON (no markdown):
+{"usedCorrectly":true,"grammarScore":7,"naturalScore":8,"praise":"...","issue":"..." or null,"corrected":"improved version","tip":"one key tip"}`;
+
+  const raw = await callClaude(system, sentence);
+  btn.disabled = false; btn.textContent = 'Analyse My Sentence →';
+
+  if(!raw){
+    resultDiv.innerHTML = '<div class="card"><div class="muted">Add your Groq API key in Settings to get AI feedback! Free at console.groq.com</div></div>';
+    return;
+  }
+  try{
+    const d = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    state.wordsCount++;
+    checkStreak();
+    saveState();
+    updateHomeStats();
+
+    resultDiv.innerHTML = `
+      <div class="card" style="margin-top:16px">
+        <div class="feedback-good">✅ ${d.praise}</div>
+        ${d.issue ? `<div class="feedback-fix">✗ ${d.issue}</div>` : ''}
+        <hr>
+        <div class="label">Scores</div>
+        ${scoreBar('Grammar',d.grammarScore)}
+        ${scoreBar('Natural Usage',d.naturalScore)}
+        <hr>
+        <div class="label">Improved Version</div>
+        <div class="feedback-corrected">"${d.corrected}"</div>
+        <hr>
+        <div class="feedback-tip">💡 ${d.tip}</div>
+      </div>`;
+    animateBars();
+  }catch(e){
+    resultDiv.innerHTML = '<div class="card"><div class="muted">Could not parse response. Try again.</div></div>';
+  }
+}
+
+// ── PASSAGE LOGIC ────────────────────────────────────────────────────
+function getTodayPassage(){
+  const idx = Math.floor(Date.now()/86400000) % PASSAGES.length;
+  return PASSAGES[idx];
+}
+function newPassage(){
+  currentPassage = PASSAGES[Math.floor(Math.random()*PASSAGES.length)];
+  document.getElementById('passage-text').textContent = currentPassage;
+  document.getElementById('summary-input').value = '';
+  document.getElementById('summary-result').innerHTML = '';
+}
+
+async function analyzeSummary(){
+  const summary = document.getElementById('summary-input').value.trim();
+  if(!summary){ alert('Please write your summary first!'); return; }
+  const btn = document.getElementById('summary-btn');
+  const resultDiv = document.getElementById('summary-result');
+  btn.disabled = true; btn.textContent = 'Analysing...';
+  resultDiv.innerHTML = '<div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+
+  const system = `You are an English writing coach. The student summarised a passage.
+Original passage: """${currentPassage}"""
+Evaluate the student's summary on: accuracy (did they capture key points?), conciseness, grammar, clarity.
+Respond ONLY as JSON (no markdown):
+{"accuracyScore":7,"conciseScore":8,"grammarScore":7,"clarityScore":8,"praise":"...","missedPoints":["..."] or [],"grammarIssues":["..."] or [],"idealSummary":"a model 2-3 sentence summary","tip":"one key improvement tip"}`;
+
+  const raw = await callClaude(system, summary);
+  btn.disabled = false; btn.textContent = 'Get Feedback →';
+
+  if(!raw){
+    resultDiv.innerHTML = '<div class="card"><div class="muted">Add your Groq API key in Settings to get AI feedback! Free at console.groq.com</div></div>';
+    return;
+  }
+  try{
+    const d = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    state.summariesCount++;
+    checkStreak();
+    saveState();
+    updateHomeStats();
+
+    resultDiv.innerHTML = `
+      <div class="card" style="margin-top:16px">
+        <div class="feedback-good">✅ ${d.praise}</div>
+        <hr>
+        <div class="label">Scores</div>
+        ${scoreBar('Accuracy',d.accuracyScore)}
+        ${scoreBar('Conciseness',d.conciseScore)}
+        ${scoreBar('Grammar',d.grammarScore)}
+        ${scoreBar('Clarity',d.clarityScore)}
+        ${d.missedPoints?.length ? `<hr><div class="label">Key Points You Missed</div>${d.missedPoints.map(p=>`<div style="color:var(--muted2);font-size:14px;margin-bottom:6px">→ ${p}</div>`).join('')}` : ''}
+        ${d.grammarIssues?.length ? `<hr><div class="label">Grammar</div>${d.grammarIssues.map(p=>`<div class="feedback-fix" style="margin-bottom:6px">✗ ${p}</div>`).join('')}` : ''}
+        <hr>
+        <div class="label">Model Summary</div>
+        <div class="feedback-corrected">${d.idealSummary}</div>
+        <hr>
+        <div class="feedback-tip">💡 ${d.tip}</div>
+      </div>`;
+    animateBars();
+  }catch(e){
+    resultDiv.innerHTML = '<div class="card"><div class="muted">Could not parse response. Try again.</div></div>';
+  }
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────────
+function scoreBar(label, score){
+  return `<div class="score-row">
+    <div class="score-label"><span>${label}</span><span>${score}/10</span></div>
+    <div class="score-track"><div class="score-fill" data-score="${score}"></div></div>
+  </div>`;
+}
+function animateBars(){
+  setTimeout(()=>{
+    document.querySelectorAll('.score-fill').forEach(el=>{
+      el.style.width = (el.dataset.score*10)+'%';
+    });
+  },100);
+}
+
+// ── NOTIFICATIONS ────────────────────────────────────────────────────
+async function toggleNotifications(checkbox){
+  // sync both toggles
+  document.getElementById('notif-toggle').checked = checkbox.checked;
+  document.getElementById('notif-toggle2').checked = checkbox.checked;
+
+  if(!checkbox.checked){
+    document.getElementById('notif-status').textContent = 'Notifications disabled';
+    state.notifEnabled = false; saveState(); return;
+  }
+  if(!('Notification' in window)){
+    document.getElementById('notif-status').textContent = 'Notifications not supported';
+    checkbox.checked = false; return;
+  }
+  const perm = await Notification.requestPermission();
+  if(perm === 'granted'){
+    state.notifEnabled = true; saveState();
+    document.getElementById('notif-status').textContent = '✓ Enabled! You\'ll be reminded daily.';
+    scheduleNotification();
+    // show immediate test
+    new Notification('SpeakWell 📖', {body:"Great! You'll get daily reminders to practice.", icon:'icon-192.png'});
+  } else {
+    checkbox.checked = false;
+    document.getElementById('notif-status').textContent = 'Permission denied. Enable in browser settings.';
+  }
+}
+
+function scheduleNotification(){
+  if(!state.notifEnabled) return;
+  const [h,m] = state.notifTime.split(':').map(Number);
+  const now = new Date();
+  const target = new Date();
+  target.setHours(h,m,0,0);
+  if(target <= now) target.setDate(target.getDate()+1);
+  const delay = target - now;
+  setTimeout(()=>{
+    if(state.notifEnabled){
+      new Notification('SpeakWell — Daily Practice 📖',{
+        body:"Your word of the day is waiting! Keep your streak going 🔥",
+        icon:'icon-192.png'
+      });
+      scheduleNotification(); // reschedule for tomorrow
+    }
+  }, delay);
+}
+
+function saveNotifTime(val){
+  state.notifTime = val; saveState();
+  if(state.notifEnabled) scheduleNotification();
+}
+
+// ── SETTINGS ─────────────────────────────────────────────────────────
+function saveApiKey(){
+  const key = document.getElementById('api-key-input').value.trim();
+  state.apiKey = key; saveState();
+  document.getElementById('api-status').textContent = key ? '✓ API key saved!' : 'Key cleared.';
+}
+function updateSettingsScreen(){
+  document.getElementById('api-key-input').value = state.apiKey || '';
+  document.getElementById('notif-toggle2').checked = !!state.notifEnabled;
+  document.getElementById('notif-time').value = state.notifTime || '09:00';
+  document.getElementById('s-words').textContent = state.wordsCount;
+  document.getElementById('s-summaries').textContent = state.summariesCount;
+  document.getElementById('s-streak').textContent = state.streak;
+}
+function resetStats(){
+  if(confirm('Reset all stats?')){
+    state.streak=0; state.wordsCount=0; state.summariesCount=0;
+    state.lastDate=''; saveState(); updateHomeStats(); updateSettingsScreen();
+  }
+}
+
+// ── HOME STATS ────────────────────────────────────────────────────────
+function updateHomeStats(){
+  document.getElementById('streak-count').textContent = state.streak;
+  document.getElementById('stat-words').textContent = state.wordsCount;
+  document.getElementById('stat-summaries').textContent = state.summariesCount;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+function init(){
+  checkStreak();
+  updateHomeStats();
+
+  // today's date
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+
+  // load today's word
+  currentWord = getTodayWord();
+  renderWord();
+
+  // load today's passage
+  currentPassage = getTodayPassage();
+  document.getElementById('passage-text').textContent = currentPassage;
+
+  // notif toggles
+  document.getElementById('notif-toggle').checked = !!state.notifEnabled;
+  document.getElementById('notif-toggle2').checked = !!state.notifEnabled;
+  if(state.notifEnabled){
+    document.getElementById('notif-status').textContent = '✓ Daily reminders are on';
+    scheduleNotification();
+  }
+}
+
+// Register service worker
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+init();
+</script>
+</body>
+</html>
